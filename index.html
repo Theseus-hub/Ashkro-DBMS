@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ashkro Database — v3</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <div class="logo">ASHKRO</div>
+        <div class="subtitle">Company Database • Clients</div>
+        <div class="spacer"></div>
+        <span class="file-state" id="fileState">No file connected</span>
+      </header>
+
+      <div class="toolbar">
+        <span class="tb-label">Sort by</span>
+        <select id="sortField"></select>
+        <button id="sortDirBtn" title="Reverse sort order">▲ Asc</button>
+        <input id="search" placeholder="Search clients..." />
+        <button id="newBtn" class="action-primary">New</button>
+        <button id="deleteBtn" class="danger">Delete</button>
+        <button id="undoBtn">Undo</button>
+        <div class="spacer"></div>
+        <span class="status" id="count"></span>
+        <button id="openBtn">Open Excel file</button>
+        <button id="mapBtn" disabled>Columns…</button>
+        <button id="backupBtn">Backups: off</button>
+        <button id="exportBtn" class="action-primary">Save to Excel</button>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden />
+      </div>
+
+      <main class="main" id="workspace">
+        <section class="panel list-panel" id="listPanel">
+          <div class="grid-wrap">
+            <table>
+              <thead>
+                <tr id="tableHead"></tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+            <div class="empty" id="empty" hidden>No records found.</div>
+          </div>
+          <div class="pager">
+            <button id="firstPg">«</button><button id="prevPg">‹</button>
+            <span id="pageInfo"></span>
+            <button id="nextPg">›</button><button id="lastPg">»</button>
+          </div>
+        </section>
+        <div
+          class="resize-handle"
+          id="resizeHandle"
+          role="separator"
+          aria-label="Resize list and details panels"
+          title="Drag to resize workspaces"
+        ></div>
+        <section class="panel detail-panel" id="detailPanel">
+          <div class="detail">
+            <div class="detail-head">
+              <h2 id="detailTitle">Client Details</h2>
+              <span class="badge" id="recordBadge"></span>
+            </div>
+            <div id="formArea">
+              <div class="sticky-record-nav">
+                <button id="prevBtn">◀ Previous</button>
+                <button id="nextBtn">Next ▶</button>
+                <span class="sticky-hint">Record navigation</span>
+              </div>
+
+              <div class="section">IDENTIFICATION</div>
+              <div class="form-grid">
+                <label for="f-client_id">Client ID</label
+                ><input
+                  id="f-client_id"
+                  type="text"
+                  readonly
+                  aria-readonly="true"
+                  title="Automatically generated"
+                />
+                <label for="f-client_first_name">First Name</label
+                ><input id="f-client_first_name" type="text" />
+                <label for="f-client_last_name">Last Name</label
+                ><input id="f-client_last_name" type="text" />
+                <label for="f-client_other_names">Other Names</label
+                ><input id="f-client_other_names" type="text" />
+                <label for="f-client_organization">Organization / Company</label
+                ><input
+                  id="f-client_organization"
+                  type="text"
+                  placeholder="Company or organization"
+                />
+                <label for="f-client_type">Type</label
+                ><select id="f-client_type"></select>
+                <label for="f-client_date_added">Date Added</label
+                ><input id="f-client_date_added" type="date" />
+                <label for="f-client_last_modified">Last Modified</label
+                ><input id="f-client_last_modified" type="date" disabled />
+              </div>
+
+              <div class="section">LOCATION</div>
+              <div class="form-grid">
+                <label for="f-client_address">Address</label
+                ><textarea id="f-client_address"></textarea>
+                <label for="f-client_country">Country</label
+                ><select id="f-client_country"></select>
+                <label for="f-client_countryCodes">Country Code</label
+                ><input id="f-client_countryCodes" type="text" readonly />
+              </div>
+
+              <div class="section">CONTACT</div>
+              <div class="form-grid">
+                <label>Contact Details</label
+                ><input
+                  id="f-client_contact_details"
+                  type="text"
+                  placeholder=""
+                />
+                <label>Phone Number(s)</label>
+                <div class="multi-field" id="numbersWrap">
+                  <div class="multi-list" id="numbersList"></div>
+                  <button type="button" class="small-add" id="addNumberBtn">
+                    + Add number
+                  </button>
+                </div>
+                <label>Email Address(es)</label>
+                <div class="multi-field" id="emailsWrap">
+                  <div class="multi-list" id="emailsList"></div>
+                  <button type="button" class="small-add" id="addEmailBtn">
+                    + Add email
+                  </button>
+                </div>
+              </div>
+
+              <div class="section">FINANCIAL</div>
+              <div class="form-grid">
+                <label for="f-client_budget">Budget</label
+                ><input id="f-client_budget" type="text" inputmode="decimal" />
+                <label for="f-client_sales_data">Sales Data</label
+                ><textarea id="f-client_sales_data"></textarea>
+                <label for="f-client_financials">Financials</label
+                ><textarea id="f-client_financials"></textarea>
+              </div>
+
+              <div class="section">INTERNAL NOTES</div>
+              <textarea id="f-client_internal_notes" class="full"></textarea>
+
+              <div id="extraArea" hidden>
+                <div class="section">OTHER COLUMNS FROM YOUR FILE</div>
+                <div class="form-grid" id="extraGrid"></div>
+              </div>
+
+              <div class="record-actions">
+                <div class="spacer"></div>
+                <button class="action-primary" id="saveBtn">Save Record</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer class="footer" id="footer">
+        Click “Open Excel file” to load a workbook. Save to Excel exports the
+        current working records.
+      </footer>
+    </div>
+
+    <dialog id="mapDialog">
+      <h3>Match your Excel columns</h3>
+      <p class="hint">
+        Columns are matched automatically. Change any that look wrong. Unmatched
+        columns are preserved as extra columns.
+      </p>
+      <div class="sheet-row" id="sheetRow" hidden>
+        <label for="sheetSelect">Sheet</label
+        ><select id="sheetSelect"></select>
+      </div>
+      <div class="map-wrap"><table id="mapTable"></table></div>
+      <div class="dialog-actions">
+        <button id="mapCancel">Cancel</button
+        ><button id="mapApply" class="action-primary">Apply</button>
+      </div>
+    </dialog>
+    <dialog id="backupDialog">
+      <h3>Automatic backups</h3>
+      <p class="hint" id="backupInfo" style="white-space: pre-line"></p>
+      <div class="dialog-actions">
+        <button id="backupNow">Back up now</button>
+        <button id="backupFolder">Choose folder…</button>
+        <button id="backupOff">Turn off</button>
+        <button id="backupClose" class="action-primary">Close</button>
+      </div>
+    </dialog>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="countries.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
