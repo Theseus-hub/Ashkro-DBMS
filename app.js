@@ -50,7 +50,7 @@
 
  const TYPES = ["Buyer", "Seller", "Tenant"];
 
- const $ = id => document.getElementById(id);
+ const getEl = id => document.getElementById(id);
 
  let records = [];
  let extras = [];
@@ -150,8 +150,8 @@
  function persist() {}
 
  function setFileState(text, ok = false) {
-  $("fileState").textContent = text;
-  $("fileState").classList.toggle("ok", ok);
+  getEl("fileState").textContent = text;
+  getEl("fileState").classList.toggle("ok", ok);
  }
 
  function allSortFields() {
@@ -166,11 +166,11 @@
  // =========================================================
 
  function initSelects() {
-  $("f-client_type").innerHTML = TYPES.map(type =>
+  getEl("f-client_type").innerHTML = TYPES.map(type =>
       `<option value="${escapeHtml(type)}">${escapeHtml(type)}</option>`
   ).join("");
 
-  $("sortField").innerHTML = allSortFields().map(field =>
+  getEl("sortField").innerHTML = allSortFields().map(field =>
       `<option value="${escapeHtml(field)}">${escapeHtml(
           LABELS[field] || field
       )}</option>`
@@ -187,7 +187,7 @@
    ["Other", ""]
   ];
 
-  $("f-client_country").innerHTML =
+  getEl("f-client_country").innerHTML =
       '<option value="">Select country…</option>' +
       countries.map(country =>
           `<option value="${escapeHtml(country[0])}" data-code="${escapeHtml(country[1])}">${escapeHtml(country[0])}</option>`
@@ -199,7 +199,7 @@
  // =========================================================
 
  function visibleRecords() {
-  const query = $("search").value.trim().toLowerCase();
+  const query = getEl("search").value.trim().toLowerCase();
 
   let data = records.filter(record => {
    if (!query) return true;
@@ -275,11 +275,11 @@
    "client_emails"
   ];
 
-  $("tableHead").innerHTML = columns.map(field =>
+  getEl("tableHead").innerHTML = columns.map(field =>
       `<th>${escapeHtml(LABELS[field] || field)}</th>`
   ).join("");
 
-  $("tableBody").innerHTML = "";
+  getEl("tableBody").innerHTML = "";
 
   slice.forEach(record => {
    const tr = document.createElement("tr");
@@ -305,22 +305,22 @@
     render();
    };
 
-   $("tableBody").appendChild(tr);
+   getEl("tableBody").appendChild(tr);
   });
 
-  $("empty").hidden = !!slice.length;
+  getEl("empty").hidden = !!slice.length;
 
-  $("count").textContent =
+  getEl("count").textContent =
       `${data.length} record${data.length === 1 ? "" : "s"} • ${records.length} total`;
 
-  $("pageInfo").textContent =
+  getEl("pageInfo").textContent =
       `Page ${page} of ${pages}`;
 
-  $("firstPg").disabled =
-      $("prevPg").disabled = page <= 1;
+  getEl("firstPg").disabled =
+      getEl("prevPg").disabled = page <= 1;
 
-  $("nextPg").disabled =
-      $("lastPg").disabled = page >= pages;
+  getEl("nextPg").disabled =
+      getEl("lastPg").disabled = page >= pages;
  }
 
  // =========================================================
@@ -328,7 +328,7 @@
  // =========================================================
 
  function renderMulti(listId, values, type) {
-  const list = $(listId);
+  const list = getEl(listId);
 
   list.innerHTML = "";
 
@@ -371,7 +371,7 @@
 
  function readMulti(listId) {
   return [
-   ...$(listId).querySelectorAll("input")
+   ...getEl(listId).querySelectorAll("input")
   ]
       .map(input => input.value.trim())
       .filter(Boolean);
@@ -384,16 +384,16 @@
  function loadForm() {
   const record = current();
 
-  $("formArea").hidden = !record;
+  getEl("formArea").hidden = !record;
 
   if (!record) {
-   $("detailTitle").textContent = "Client Details";
-   $("recordBadge").textContent = "";
+   getEl("detailTitle").textContent = "Client Details";
+   getEl("recordBadge").textContent = "";
    return;
   }
 
   BASE_FIELDS.forEach(field => {
-   const element = $("f-" + field);
+   const element = getEl("f-" + field);
 
    if (!element) return;
 
@@ -404,7 +404,13 @@
     return;
    }
 
-   element.value = record[field] ?? "";
+   if (field === "client_id" && record._isNew) {
+    element.value = "";
+    element.placeholder = "Automatically assigned when saved";
+   } else {
+    element.value = record[field] ?? "";
+    element.placeholder = "";
+   }
   });
 
   renderMulti(
@@ -419,7 +425,7 @@
       "email"
   );
 
-  $("detailTitle").textContent = [
+  getEl("detailTitle").textContent = [
    record.client_first_name,
    record.client_last_name,
    record.client_other_names
@@ -427,10 +433,10 @@
       .filter(Boolean)
       .join(" ") || "Client Details";
 
-  $("recordBadge").textContent =
+  getEl("recordBadge").textContent =
       record.client_type || "Client";
 
-  $("f-client_countryCodes").value =
+  getEl("f-client_countryCodes").value =
       countryCode(record.client_country);
 
   renderExtras(record);
@@ -438,7 +444,7 @@
 
  function countryCode(country) {
   const option = [
-   ...$("f-client_country").options
+   ...getEl("f-client_country").options
   ].find(option => option.value === country);
 
   return option?.dataset.code || "";
@@ -449,9 +455,9 @@
       key => !BASE_FIELDS.includes(key)
   );
 
-  $("extraArea").hidden = !keys.length;
+  getEl("extraArea").hidden = !keys.length;
 
-  $("extraGrid").innerHTML = keys.map(key =>
+  getEl("extraGrid").innerHTML = keys.map(key =>
       `<label>${escapeHtml(LABELS[key] || key)}</label>
              <input
                 type="text"
@@ -465,7 +471,7 @@
   const record = { ...(current() || {}) };
 
   BASE_FIELDS.forEach(field => {
-   const element = $("f-" + field);
+   const element = getEl("f-" + field);
 
    if (
        element &&
@@ -488,7 +494,7 @@
 
   record.client_last_modified = today();
 
-  $("extraGrid")
+  getEl("extraGrid")
       .querySelectorAll("[data-extra]")
       .forEach(element => {
        record[element.dataset.extra] = element.value;
@@ -523,9 +529,9 @@
       existing._isNew === true;
 
   try {
-   $("saveBtn").disabled = true;
+   getEl("saveBtn").disabled = true;
 
-   $("footer").textContent =
+   getEl("footer").textContent =
        "Saving client to database...";
 
    const saved = await AshkroDB.saveClient(
@@ -544,7 +550,7 @@
 
    render();
 
-   $("footer").textContent =
+   getEl("footer").textContent =
        `Record ${saved.client_id} saved successfully to the shared database.`;
 
   } catch (error) {
@@ -555,11 +561,11 @@
        error.message
    );
 
-   $("footer").textContent =
+   getEl("footer").textContent =
        "Database save failed.";
 
   } finally {
-   $("saveBtn").disabled = false;
+   getEl("saveBtn").disabled = false;
   }
  }
 
@@ -598,7 +604,7 @@
 
   render();
 
-  $("f-client_first_name").focus();
+  getEl("f-client_first_name").focus();
  }
 
  // =========================================================
@@ -635,9 +641,9 @@
   }
 
   try {
-   $("deleteBtn").disabled = true;
+   getEl("deleteBtn").disabled = true;
 
-   $("footer").textContent =
+   getEl("footer").textContent =
        "Deleting client...";
 
    await AshkroDB.deleteClient(record.client_id);
@@ -654,7 +660,7 @@
 
    render();
 
-   $("footer").textContent =
+   getEl("footer").textContent =
        "Client deleted from the shared database.";
 
   } catch (error) {
@@ -666,7 +672,7 @@
    );
 
   } finally {
-   $("deleteBtn").disabled = false;
+   getEl("deleteBtn").disabled = false;
   }
  }
 
@@ -692,7 +698,7 @@
 
    render();
 
-   $("footer").textContent =
+   getEl("footer").textContent =
        "Deleted client restored.";
 
   } catch (error) {
@@ -962,7 +968,7 @@
    }
   }
 
-  $("fileInput").click();
+  getEl("fileInput").click();
  }
 
  function readWorkbook(buffer) {
@@ -1065,7 +1071,7 @@
         true
     );
 
-    $("footer").textContent =
+    getEl("footer").textContent =
         "Changes written to the connected Excel file.";
 
     return;
@@ -1096,7 +1102,7 @@
 
   URL.revokeObjectURL(url);
 
-  $("footer").textContent =
+  getEl("footer").textContent =
       "Excel file exported from the shared database.";
  }
 
@@ -1105,8 +1111,8 @@
  // =========================================================
 
  function setupResize() {
-  const handle = $("resizeHandle");
-  const main = $("workspace");
+  const handle = getEl("resizeHandle");
+  const main = getEl("workspace");
 
   let dragging = false;
 
@@ -1155,7 +1161,7 @@
 
  async function initializeAshkro() {
   try {
-   $("footer").textContent =
+   getEl("footer").textContent =
        "Loading clients from the shared database...";
 
    records = await AshkroDB.loadClients();
@@ -1169,14 +1175,14 @@
 
    page = 1;
 
-   $("sortField").value = sortField;
+   getEl("sortField").value = sortField;
 
    render();
 
-   $("footer").textContent =
+   getEl("footer").textContent =
        `${records.length} clients loaded from the shared database.`;
 
-   $("mapBtn").disabled = false;
+   getEl("mapBtn").disabled = false;
 
   } catch (error) {
    console.error(
@@ -1184,7 +1190,7 @@
        error
    );
 
-   $("footer").textContent =
+   getEl("footer").textContent =
        "Could not load clients from Supabase.";
 
    alert(
@@ -1227,16 +1233,16 @@
   }
  }
 
- $("loginForm").addEventListener("submit", async event => {
+ getEl("loginForm").addEventListener("submit", async event => {
   event.preventDefault();
 
-  const email = $("loginEmail").value.trim();
+  const email = getEl("loginEmail").value.trim();
 
-  const password = $("loginPassword").value;
+  const password = getEl("loginPassword").value;
 
-  const message = $("loginMessage");
+  const message = getEl("loginMessage");
 
-  const button = $("loginButton");
+  const button = getEl("loginButton");
 
   try {
    button.disabled = true;
@@ -1275,60 +1281,60 @@
  // EXISTING APP BUTTONS AND EVENTS
  // =========================================================
 
- $("newBtn").onclick = newRecord;
+ getEl("newBtn").onclick = newRecord;
 
- $("saveBtn").onclick = saveRecord;
+ getEl("saveBtn").onclick = saveRecord;
 
- $("deleteBtn").onclick = deleteRecord;
+ getEl("deleteBtn").onclick = deleteRecord;
 
- $("undoBtn").onclick = undo;
+ getEl("undoBtn").onclick = undo;
 
- $("prevBtn").onclick = () => move(-1);
+ getEl("prevBtn").onclick = () => move(-1);
 
- $("nextBtn").onclick = () => move(1);
+ getEl("nextBtn").onclick = () => move(1);
 
- $("search").addEventListener("input", () => {
+ getEl("search").addEventListener("input", () => {
   page = 1;
   renderTable();
  });
 
- $("sortField").onchange = event => {
+ getEl("sortField").onchange = event => {
   sortField = event.target.value;
   renderTable();
  };
 
- $("sortDirBtn").onclick = () => {
+ getEl("sortDirBtn").onclick = () => {
   sortAsc = !sortAsc;
 
-  $("sortDirBtn").textContent =
+  getEl("sortDirBtn").textContent =
       sortAsc ? "▲ Asc" : "▼ Desc";
 
   renderTable();
  };
 
- $("firstPg").onclick = () => {
+ getEl("firstPg").onclick = () => {
   page = 1;
   renderTable();
  };
 
- $("prevPg").onclick = () => {
+ getEl("prevPg").onclick = () => {
   page = Math.max(1, page - 1);
   renderTable();
  };
 
- $("nextPg").onclick = () => {
+ getEl("nextPg").onclick = () => {
   page++;
   renderTable();
  };
 
- $("lastPg").onclick = () => {
+ getEl("lastPg").onclick = () => {
   page =
       Math.ceil(visibleRecords().length / pageSize) || 1;
 
   renderTable();
  };
 
- $("addNumberBtn").onclick = () => {
+ getEl("addNumberBtn").onclick = () => {
   const values = readMulti("numbersList");
 
   values.push("");
@@ -1340,7 +1346,7 @@
   );
  };
 
- $("addEmailBtn").onclick = () => {
+ getEl("addEmailBtn").onclick = () => {
   const values = readMulti("emailsList");
 
   values.push("");
@@ -1352,14 +1358,14 @@
   );
  };
 
- $("f-client_country").addEventListener("change", () => {
-  $("f-client_countryCodes").value =
-      countryCode($("f-client_country").value);
+ getEl("f-client_country").addEventListener("change", () => {
+  getEl("f-client_countryCodes").value =
+      countryCode(getEl("f-client_country").value);
  });
 
- $("openBtn").onclick = openExcel;
+ getEl("openBtn").onclick = openExcel;
 
- $("fileInput").onchange = event => {
+ getEl("fileInput").onchange = event => {
   const file = event.target.files[0];
 
   if (file) {
@@ -1369,9 +1375,9 @@
   event.target.value = "";
  };
 
- $("exportBtn").onclick = saveExcel;
+ getEl("exportBtn").onclick = saveExcel;
 
- $("mapBtn").onclick = () => {
+ getEl("mapBtn").onclick = () => {
   alert(
       "Column matching is automatic. Unrecognized columns " +
       "are preserved as extra columns in the Excel export."
@@ -1382,8 +1388,8 @@
  // LOGOUT
  // =========================================================
 
- if ($("logoutBtn")) {
-  $("logoutBtn").onclick = async () => {
+ if (getEl("logoutBtn")) {
+  getEl("logoutBtn").onclick = async () => {
    try {
     await AshkroDB.signOut();
 
@@ -1416,7 +1422,7 @@
 
  initSelects();
 
- $("sortField").value = sortField;
+ getEl("sortField").value = sortField;
 
  setupResize();
 

@@ -53,20 +53,51 @@
     }
 
     async function loadClients() {
-        const { data, error } = await db
-            .from("clients")
-            .select("*")
-            .order("client_id", { ascending: true });
+        const allRecords = [];
+        const batchSize = 500;
+        let offset = 0;
 
-        if (error) throw error;
+        while (true) {
+            const { data, error } = await db
+                .from("clients")
+                .select("*")
+                .order("client_id", { ascending: true })
+                .range(offset, offset + batchSize - 1);
 
-        return (data || []).map(fromDatabaseRow);
+            if (error) throw error;
+
+            allRecords.push(...(data || []));
+
+            if (!data || data.length < batchSize) {
+                break;
+            }
+
+            offset += batchSize;
+        }
+
+        return allRecords.map(fromDatabaseRow);
     }
+
+    // async function loadClients() {
+    //     const { data, error } = await db
+    //         .from("clients")
+    //         .select("*")
+    //         .order("client_id", { ascending: true });
+    //
+    //     if (error) throw error;
+    //
+    //     return (data || []).map(fromDatabaseRow);
+    // }
 
     async function saveClient(record, isNew = false) {
         const row = toDatabaseRow(record);
 
-        if (isNew) {
+        // Detect temporary IDs even if the new-record flag is missing.
+        const temporaryId = String(record.client_id || "")
+            .startsWith("__new__");
+
+        if (isNew || record._isNew || temporaryId) {
+            // Never send a temporary ID to Supabase.
             delete row.client_id;
 
             const { data, error } = await db
@@ -91,6 +122,35 @@
 
         return fromDatabaseRow(data);
     }
+
+    // async function saveClient(record, isNew = false) {
+    //     const row = toDatabaseRow(record);
+    //
+    //     if (isNew) {
+    //         delete row.client_id;
+    //
+    //         const { data, error } = await db
+    //             .from("clients")
+    //             .insert(row)
+    //             .select()
+    //             .single();
+    //
+    //         if (error) throw error;
+    //
+    //         return fromDatabaseRow(data);
+    //     }
+    //
+    //     const { data, error } = await db
+    //         .from("clients")
+    //         .update(row)
+    //         .eq("client_id", record.client_id)
+    //         .select()
+    //         .single();
+    //
+    //     if (error) throw error;
+    //
+    //     return fromDatabaseRow(data);
+    // }
 
     async function restoreClient(record) {
         const row = toDatabaseRow(record);
