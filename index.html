@@ -7,6 +7,31 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
+  <section id="loginScreen" class="login-screen">
+    <form id="loginForm" class="login-card">
+      <h2>Ashkro</h2>
+      <p>Sign in to access the client database.</p>
+
+      <label for="loginEmail">Email address</label>
+      <input
+              id="loginEmail"
+              type="email"
+              placeholder="Enter your staff email"
+              required
+      >
+
+      <label for="loginPassword">Password</label>
+      <input
+              id="loginPassword"
+              type="password"
+              placeholder="Enter your password"
+              required
+      >
+
+      <button type="submit" id="loginButton">Sign in</button>
+      <p id="loginMessage" role="alert"></p>
+    </form>
+  </section>
     <div class="app">
       <header class="header">
         <div class="logo">ASHKRO</div>
@@ -191,8 +216,10 @@
         <button id="backupClose" class="action-primary">Close</button>
       </div>
     </dialog>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="countries.js"></script>
-    <script src="app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="countries.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="supabase-data.js"></script>
+  <script src="app.js"></script>
   </body>
 </html>
