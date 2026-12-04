@@ -15,6 +15,7 @@
         "client_countryCodes",
         "client_contact_details",
         "client_numbers",
+        "client_whatsapp",
         "client_emails",
         "client_budget",
         "client_sales_data",
@@ -45,6 +46,9 @@
             ...row,
             client_numbers: row.client_numbers
                 ? String(row.client_numbers).split(/\s*\|\s*|\s*;\s*/).filter(Boolean)
+                : [],
+            client_whatsapp: row.client_whatsapp
+                ? String(row.client_whatsapp).split(/\s*\|\s*|\s*;\s*/).filter(Boolean)
                 : [],
             client_emails: row.client_emails
                 ? String(row.client_emails).split(/\s*[,;|]\s*/).filter(Boolean)

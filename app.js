@@ -20,6 +20,7 @@
   "client_countryCodes",
   "client_contact_details",
   "client_numbers",
+  "client_whatsapp",
   "client_emails",
   "client_budget",
   "client_sales_data",
@@ -41,6 +42,7 @@
   client_countryCodes: "Country Code",
   client_contact_details: "Contact Details",
   client_numbers: "Phone Number(s)",
+  client_whatsapp: "WhatsApp",
   client_emails: "Email Address(es)",
   client_budget: "Budget",
   client_sales_data: "Sales Data",
@@ -49,6 +51,11 @@
  };
 
  const TYPES = ["Buyer", "Seller", "Tenant"];
+
+ // Contact options shown above each phone number.
+ // Only "WhatsApp" is stored separately (client_whatsapp).
+ // All other numbers are saved unchanged in client_numbers.
+ const NUMBER_TYPES = ["Phone", "WhatsApp", "Home", "Company"];
 
  const getEl = id => document.getElementById(id);
 
@@ -120,6 +127,10 @@
       source.client_numbers ?? source.client_number ?? ""
   );
 
+  record.client_whatsapp = normalizePhone(
+      source.client_whatsapp ?? ""
+  );
+
   record.client_emails = normalizeEmails(
       source.client_emails ?? ""
   );
@@ -144,10 +155,6 @@
       String(record.client_id) === String(selectedId)
   );
  }
-
- // Supabase is the source of truth.
- // Do not store the database in localStorage.
- function persist() {}
 
  function setFileState(text, ok = false) {
   getEl("fileState").textContent = text;
@@ -207,6 +214,7 @@
    return allSortFields().some(field => {
     const value =
         field === "client_numbers" ||
+        field === "client_whatsapp" ||
         field === "client_emails"
             ? (record[field] || []).join(" ")
             : record[field];
@@ -272,6 +280,7 @@
    "client_type",
    "client_country",
    "client_numbers",
+   "client_whatsapp",
    "client_emails"
   ];
 
@@ -369,6 +378,107 @@
   });
  }
 
+ // ---------------------------------------------------------
+ // Phone numbers with a contact option (WhatsApp, Home, ...)
+ // ---------------------------------------------------------
+
+ // Build the dropdown rows from a record.
+ function numberEntriesFromRecord(record) {
+  const regular = (record.client_numbers || []).map(value => ({
+   type: "Phone",
+   value: String(value).trim()
+  }));
+
+  const whatsapp = (record.client_whatsapp || []).map(value => ({
+   type: "WhatsApp",
+   value: String(value).trim()
+  }));
+
+  return [...regular, ...whatsapp];
+ }
+
+ function renderNumbers(entries) {
+  const list = getEl("numbersList");
+
+  list.innerHTML = "";
+
+  (entries.length ? entries : [{ type: "Phone", value: "" }])
+      .forEach((entry, index) => {
+       const wrapper = document.createElement("div");
+       wrapper.className = "number-row";
+
+       const select = document.createElement("select");
+       select.className = "number-type";
+       select.title = "Contact option";
+
+       select.innerHTML = NUMBER_TYPES.map(type =>
+           `<option value="${type}">${type}</option>`
+       ).join("");
+
+       select.value = NUMBER_TYPES.includes(entry.type)
+           ? entry.type
+           : "Phone";
+
+       const row = document.createElement("div");
+       row.className = "multi-row";
+
+       const input = document.createElement("input");
+       input.type = "tel";
+       input.value = entry.value;
+       input.placeholder = "Phone number";
+       input.dataset.multi = "tel";
+
+       const remove = document.createElement("button");
+       remove.type = "button";
+       remove.className = "remove-item";
+       remove.title = "Remove this entry";
+       remove.textContent = "×";
+
+       remove.onclick = () => {
+        const entries = readNumberEntries(false);
+
+        entries.splice(index, 1);
+
+        renderNumbers(entries);
+       };
+
+       row.append(input, remove);
+       wrapper.append(select, row);
+       list.appendChild(wrapper);
+      });
+ }
+
+ // Read the rows. When skipBlank is true, empty numbers are dropped.
+ function readNumberEntries(skipBlank = true) {
+  const entries = [
+   ...getEl("numbersList").querySelectorAll(".number-row")
+  ].map(row => ({
+   type: row.querySelector("select").value,
+   value: row.querySelector("input").value.trim()
+  }));
+
+  return skipBlank
+      ? entries.filter(entry => entry.value)
+      : entries;
+ }
+
+ // WhatsApp numbers go to client_whatsapp.
+ // Everything else goes to client_numbers.
+ function splitNumberEntries(entries) {
+  const numbers = [];
+  const whatsapp = [];
+
+  entries.forEach(entry => {
+   if (entry.type === "WhatsApp") {
+    whatsapp.push(entry.value);
+   } else {
+    numbers.push(entry.value);
+   }
+  });
+
+  return { numbers, whatsapp };
+ }
+
  function readMulti(listId) {
   return [
    ...getEl(listId).querySelectorAll("input")
@@ -399,6 +509,7 @@
 
    if (
        field === "client_numbers" ||
+       field === "client_whatsapp" ||
        field === "client_emails"
    ) {
     return;
@@ -413,11 +524,7 @@
    }
   });
 
-  renderMulti(
-      "numbersList",
-      record.client_numbers || [],
-      "tel"
-  );
+  renderNumbers(numberEntriesFromRecord(record));
 
   renderMulti(
       "emailsList",
@@ -477,6 +584,7 @@
        element &&
        field !== "client_id" &&
        field !== "client_numbers" &&
+       field !== "client_whatsapp" &&
        field !== "client_emails"
    ) {
     record[field] = element.value;
@@ -486,7 +594,10 @@
   record.client_id =
       current()?.client_id || nextId();
 
-  record.client_numbers = readMulti("numbersList");
+  const split = splitNumberEntries(readNumberEntries());
+
+  record.client_numbers = split.numbers;
+  record.client_whatsapp = split.whatsapp;
   record.client_emails = readMulti("emailsList");
 
   record.client_countryCodes =
@@ -588,6 +699,7 @@
   record.client_last_modified = today();
 
   record.client_numbers = [];
+  record.client_whatsapp = [];
   record.client_emails = [];
 
   extras.forEach(key => {
@@ -839,6 +951,13 @@
    "contactnumber"
   ],
 
+  client_whatsapp: [
+   "clientwhatsapp",
+   "whatsapp",
+   "whatsappnumber",
+   "whatsappnumbers"
+  ],
+
   client_emails: [
    "clientemails",
    "email",
@@ -871,6 +990,7 @@
   ]
  };
 
+ // noinspection JSUnusedLocalSymbols
  function mapHeaders(headers) {
   const mapping = {};
   const known = allSortFields();
@@ -910,7 +1030,7 @@
  // EXCEL IMPORT - TEMPORARILY DISABLED
  // =========================================================
 
- function importRows(rows) {
+ function importRows() {
   alert(
       "Excel import is temporarily disabled while Ashkro is connected " +
       "to Supabase. Your shared database has not been changed. " +
@@ -1335,15 +1455,11 @@
  };
 
  getEl("addNumberBtn").onclick = () => {
-  const values = readMulti("numbersList");
+  const entries = readNumberEntries(false);
 
-  values.push("");
+  entries.push({ type: "Phone", value: "" });
 
-  renderMulti(
-      "numbersList",
-      values,
-      "tel"
-  );
+  renderNumbers(entries);
  };
 
  getEl("addEmailBtn").onclick = () => {
@@ -1409,7 +1525,7 @@
  // =========================================================
 
  window.ashkroSupabase.auth.onAuthStateChange(
-     (event, session) => {
+     (event) => {
       if (event === "SIGNED_OUT") {
        window.location.reload();
       }

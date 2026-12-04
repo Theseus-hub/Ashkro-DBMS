@@ -345,6 +345,18 @@ textarea.full {
   flex-direction: column;
   gap: 5px;
 }
+.number-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.detail select.number-type {
+  width: auto;
+  max-width: 160px;
+  min-height: 26px;
+  padding: 3px 6px;
+  font-size: 12px;
+}
 .multi-row {
   display: flex;
   gap: 5px;
